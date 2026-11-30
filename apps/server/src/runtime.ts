@@ -518,7 +518,7 @@ export class CodyBotRuntime {
       '## 平台代理路由',
       '访问以下域名的 HTTPS 服务时，使用环境变量 CODY_BOT_HUB_PROXY_URL 指向的平台本机 SOCKS5 入口；未列出的域名照常直连。',
       `路由域名：${domains.join('、')}。`,
-      '命令示例：curl --proxy "$CODY_BOT_HUB_PROXY_URL" https://目标域名/；bytedcli --socks5-proxy "$CODY_BOT_HUB_PROXY_URL" ...。不要输出环境变量的值。使用 socks5h 保留目标域名，由上游解析并完成 TLS 域名校验。代理入口只接收已配置域名的 443 端口，其他请求会被拒绝。',
+      '命令示例：curl --proxy "$CODY_BOT_HUB_PROXY_URL" https://目标域名/；其他工具使用各自的 SOCKS5 代理参数。不要输出环境变量的值。使用 socks5h 保留目标域名，由上游解析并完成 TLS 域名校验。代理入口只接收已配置域名的 443 端口，其他请求会被拒绝。',
       '不要查询、输出或复制上游代理凭据；平台在执行层管理它们。',
     ].join('\n')
   }
