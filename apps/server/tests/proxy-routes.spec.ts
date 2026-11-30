@@ -54,7 +54,7 @@ describe('proxy routes', () => {
     const output: string[] = []
     const response = { setHeader: vi.fn(), end: vi.fn((value: string) => output.push(value)) }
     const audit = vi.fn()
-    const body = { name: 'CN', domainPattern: 'cloud.example.com', proxyUrl: 'socks5h://proxy.example.com:1080', username: 'agent', password: 'private-secret', enabled: true }
+    const body = { name: 'Gateway', domainPattern: 'cloud.example.com', proxyUrl: 'socks5h://proxy.example.com:1080', username: 'agent', password: 'private-secret', enabled: true }
     const request = { async *[Symbol.asyncIterator]() { yield Buffer.from(JSON.stringify(body)) } }
     try {
       expect(await handleProxyRoute({ request, response, url: new URL('http://localhost/api/proxy-routes'), method: 'POST', store, vault: secret, audit } as never)).toBe(true)
@@ -70,7 +70,7 @@ describe('proxy routes', () => {
     const store = new HubStore(':memory:')
     const secret = await vault()
     try {
-      const route = store.saveProxyRoute({ name: 'CN', domainPattern: '*.example.com', proxyUrl: 'socks5h://[::1]:1080', username: 'agent', enabled: true }, secret.encrypt('hidden'))
+      const route = store.saveProxyRoute({ name: 'Gateway', domainPattern: '*.example.com', proxyUrl: 'socks5h://[::1]:1080', username: 'agent', enabled: true }, secret.encrypt('hidden'))
       expect(store.listProxyRoutes()[0]).toEqual(expect.objectContaining({ id: route.id, hasPassword: true, domainPattern: '*.example.com' }))
       expect(JSON.stringify(store.listProxyRoutes())).not.toContain('hidden')
       expect(store.resolveProxyRoute('api.example.com')?.id).toBe(route.id)
@@ -105,7 +105,7 @@ describe('proxy routes', () => {
     await new Promise<void>(resolve => upstream.listen(0, '127.0.0.1', resolve))
     const address = upstream.address()
     if (!address || typeof address === 'string') throw new Error('Mock upstream did not bind')
-    store.saveProxyRoute({ name: 'CN', domainPattern: 'cloud.example.com', proxyUrl: `socks5h://127.0.0.1:${address.port}`, username: 'agent', enabled: true }, secret.encrypt('secret'))
+    store.saveProxyRoute({ name: 'Gateway', domainPattern: 'cloud.example.com', proxyUrl: `socks5h://127.0.0.1:${address.port}`, username: 'agent', enabled: true }, secret.encrypt('secret'))
     const gateway = new ProxyGateway(store, secret)
     try {
       const url = new URL(await gateway.start())
