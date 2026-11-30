@@ -47,6 +47,27 @@ export interface PlatformSettingsRecord {
   threadProfileBatchSize: number
 }
 
+export interface ProxyRouteRecord {
+  id: string
+  name: string
+  domainPattern: string
+  proxyUrl: string
+  username: string
+  hasPassword: boolean
+  enabled: boolean
+  createdAt: string
+  updatedAt: string
+}
+
+export interface ProxyRouteInput {
+  name: string
+  domainPattern: string
+  proxyUrl: string
+  username: string
+  password?: string
+  enabled: boolean
+}
+
 export interface ProvisioningJobRecord {
   id: string
   status: 'starting' | 'waiting_scan' | 'creating' | 'completed' | 'failed' | 'cancelled'

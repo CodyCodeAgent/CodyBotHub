@@ -3,6 +3,7 @@ import { Edit3, GitPullRequest, Moon, Plus, RefreshCw, Save, Settings, Sun, Tras
 import { onMounted, reactive, ref } from 'vue'
 import { api } from '../api'
 import PaginationBar from '../components/PaginationBar.vue'
+import ProxyRoutesSection from '../components/ProxyRoutesSection.vue'
 import { announceTheme } from '../theme'
 import type { SkillSource, ThemePreference, Workspace } from '../types'
 
@@ -65,6 +66,8 @@ const remove = async (source: SkillSource) => {
           <div v-if="error" class="error-banner" role="alert">{{ error }}</div><div v-if="saved" class="notice" role="status">设置已保存。</div>
         </div><footer class="dialog-actions"><button class="button" :disabled="saving"><Save :size="16" />{{ saving ? '保存中…' : '保存设置' }}</button></footer>
       </form>
+
+      <ProxyRoutesSection />
 
       <section class="panel">
         <div class="panel-header"><div><h2><GitPullRequest :size="16" />远程技能源</h2><p class="panel-description">平台在独立干净镜像中拉取代码，再把 Skill 和知识库安装到选定工作区的 .codex 目录。</p></div><button class="button" :disabled="!workspaces.length" @click="openSource()"><Plus :size="16" />添加技能源</button></div>

@@ -19,9 +19,9 @@ export function renderSenderIdentity(identity: SenderIdentity): string {
   return `<sender ${attributes.join(' ')} />`
 }
 
-export function buildRouteContext(route: ResolvedRoute, resourceInstructions = '', toolContract = '', authorizedNames = '', senderIdentity?: SenderIdentity): ExecutionContext {
+export function buildRouteContext(route: ResolvedRoute, resourceInstructions = '', toolContract = '', authorizedNames = '', senderIdentity?: SenderIdentity, proxyInstructions = ''): ExecutionContext {
     const cwd = realpathSync.native(route.workspace.path)
-    const developerInstructions = [route.turnInstructions, toolContract].filter(Boolean).join('\n\n')
+    const developerInstructions = [route.turnInstructions, proxyInstructions, toolContract].filter(Boolean).join('\n\n')
     return {
       thread: {
         cwd,

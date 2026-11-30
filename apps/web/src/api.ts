@@ -1,5 +1,5 @@
 import type { ScheduledTaskInput, ScheduledTask, ScheduledRun, ScheduledRunSummary, ScheduledTemplate, SchedulerHealth, ScheduleConfig, WorkspaceRepository } from './types'
-import type { AdminAccount, AgentRuntimeKind, AuditLog, Bot, ChatMetadata, ConversationThread, CopilotProposal, CopilotState, DashboardDimensions, DashboardOverview, MessageAttempt, MessageLog, ModelCatalog, PlatformSettings, ProvisioningJob, Scene, SkillCatalogItem, SkillPackage, SkillSource, SystemHealth, ThemePreference, ThreadChannel, ThreadJob, ThreadProfile, ThreadRoutingDecisionRecord, ThreadRoutingRule, Tool, ToolPackage, ToolPackageExecution, ToolScriptVersion, Workspace, WorkspaceResources } from './types'
+import type { AdminAccount, AgentRuntimeKind, AuditLog, Bot, ChatMetadata, ConversationThread, CopilotProposal, CopilotState, DashboardDimensions, DashboardOverview, MessageAttempt, MessageLog, ModelCatalog, PlatformSettings, ProxyRoute, ProxyRouteInput, ProvisioningJob, Scene, SkillCatalogItem, SkillPackage, SkillSource, SystemHealth, ThemePreference, ThreadChannel, ThreadJob, ThreadProfile, ThreadRoutingDecisionRecord, ThreadRoutingRule, Tool, ToolPackage, ToolPackageExecution, ToolScriptVersion, Workspace, WorkspaceResources } from './types'
 
 export interface DirectoryListing { roots: Array<{ name: string; path: string }>; current: string; parent: string | null; directories: Array<{ name: string; path: string }> }
 export interface SkillOption { name: string; path: string; displayName: string; description: string; scope: 'repo' | 'user' | 'system' | 'admin'; enabled: boolean }
@@ -96,6 +96,9 @@ export const api = {
   models: (runtimeKind: AgentRuntimeKind = 'codex') => request<ModelCatalog>(`/models?runtimeKind=${runtimeKind}`),
   settings: () => request<PlatformSettings>('/settings'),
   saveSettings: (value: PlatformSettings) => request<PlatformSettings>('/settings', { method: 'PUT', body: JSON.stringify(value) }),
+  proxyRoutes: () => request<ProxyRoute[]>('/proxy-routes'),
+  saveProxyRoute: (value: ProxyRouteInput & { password?: string; clearPassword?: boolean }, id?: string) => request<ProxyRoute>(id ? `/proxy-routes/${encodeURIComponent(id)}` : '/proxy-routes', { method: id ? 'PUT' : 'POST', body: JSON.stringify(value) }),
+  deleteProxyRoute: (id: string) => request<void>(`/proxy-routes/${encodeURIComponent(id)}`, { method: 'DELETE' }),
   workspaces: () => request<Workspace[]>('/workspaces'),
   workspacesPage: (limit = 20, offset = 0) => request<PageResult<Workspace>>(`/workspaces/page?limit=${limit}&offset=${offset}`),
   directories: (path?: string) => request<DirectoryListing>(`/filesystem/directories${path ? `?path=${encodeURIComponent(path)}` : ''}`),

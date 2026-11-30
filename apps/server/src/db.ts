@@ -14,6 +14,7 @@ import { BotSceneRepository } from './persistence/bot-scene-repository.js'
 import { ToolCatalogRepository } from './persistence/tool-catalog-repository.js'
 import { CopilotRepository } from './persistence/copilot-repository.js'
 import { PlatformSettingsRepository } from './persistence/platform-settings-repository.js'
+import { ProxyRouteRepository } from './persistence/proxy-route-repository.js'
 import { StoreReadModel } from './persistence/store-read-model.js'
 import { ConversationRepository } from './persistence/conversation-repository.js'
 
@@ -30,6 +31,7 @@ export class HubStore {
     this.workspaces = new WorkspaceRepository(this.db)
     this.copilot = new CopilotRepository(this.db, this.accounts, this.workspaces)
     this.settings = new PlatformSettingsRepository(this.db)
+    this.proxyRoutes = new ProxyRouteRepository(this.db)
     this.readModel = new StoreReadModel(this.db)
     this.skillSources = new SkillSourceRepository(this.db, this.workspaces)
     this.provisioning = new ProvisioningRepository(this.db)
@@ -59,6 +61,19 @@ export class HubStore {
       } },
       { version: 4, name: 'scene-runtime-selection', up: database => {
         if (!database.prepare('PRAGMA table_info(scenes)').all().some(row => row.name === 'runtime_kind')) database.exec("ALTER TABLE scenes ADD COLUMN runtime_kind TEXT NOT NULL DEFAULT '' CHECK (runtime_kind IN ('', 'codex', 'traex'))")
+      } },
+      { version: 5, name: 'proxy-routes', up: database => {
+        database.exec(`CREATE TABLE IF NOT EXISTS proxy_routes (
+          id TEXT PRIMARY KEY,
+          name TEXT NOT NULL,
+          domain_pattern TEXT NOT NULL COLLATE NOCASE UNIQUE,
+          proxy_url TEXT NOT NULL,
+          username TEXT NOT NULL DEFAULT '',
+          password_encrypted TEXT NOT NULL DEFAULT '',
+          enabled INTEGER NOT NULL DEFAULT 1 CHECK (enabled IN (0, 1)),
+          created_at TEXT NOT NULL,
+          updated_at TEXT NOT NULL
+        )`)
       } },
     ])
   }
@@ -101,6 +116,13 @@ export class HubStore {
   readonly getPlatformPrompt = (...args: Parameters<PlatformSettingsRepository['getPlatformPrompt']>): ReturnType<PlatformSettingsRepository['getPlatformPrompt']> => this.settings.getPlatformPrompt(...args)
   readonly setPlatformPrompt = (...args: Parameters<PlatformSettingsRepository['setPlatformPrompt']>): ReturnType<PlatformSettingsRepository['setPlatformPrompt']> => this.settings.setPlatformPrompt(...args)
   readonly setPlatformSettings = (...args: Parameters<PlatformSettingsRepository['setPlatformSettings']>): ReturnType<PlatformSettingsRepository['setPlatformSettings']> => this.settings.setPlatformSettings(...args)
+
+  readonly proxyRoutes: ProxyRouteRepository
+  readonly listProxyRoutes = (...args: Parameters<ProxyRouteRepository['listProxyRoutes']>): ReturnType<ProxyRouteRepository['listProxyRoutes']> => this.proxyRoutes.listProxyRoutes(...args)
+  readonly getProxyRoute = (...args: Parameters<ProxyRouteRepository['getProxyRoute']>): ReturnType<ProxyRouteRepository['getProxyRoute']> => this.proxyRoutes.getProxyRoute(...args)
+  readonly resolveProxyRoute = (...args: Parameters<ProxyRouteRepository['resolveProxyRoute']>): ReturnType<ProxyRouteRepository['resolveProxyRoute']> => this.proxyRoutes.resolveProxyRoute(...args)
+  readonly saveProxyRoute = (...args: Parameters<ProxyRouteRepository['saveProxyRoute']>): ReturnType<ProxyRouteRepository['saveProxyRoute']> => this.proxyRoutes.saveProxyRoute(...args)
+  readonly deleteProxyRoute = (...args: Parameters<ProxyRouteRepository['deleteProxyRoute']>): ReturnType<ProxyRouteRepository['deleteProxyRoute']> => this.proxyRoutes.deleteProxyRoute(...args)
 
   readonly workspaces: WorkspaceRepository
   readonly listWorkspaces = (...args: Parameters<WorkspaceRepository['listWorkspaces']>): ReturnType<WorkspaceRepository['listWorkspaces']> => this.workspaces.listWorkspaces(...args)

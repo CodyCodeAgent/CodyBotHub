@@ -196,6 +196,8 @@ CODY_BOT_HUB_TRAEX_COMMAND=/absolute/server/path/to/traex
 
 场景可独立选择 Codex 或 TraeX，再配置模型与推理强度。场景明确选择引擎时，留空的模型和推理强度继承该引擎的平台默认值；平台未配置时使用引擎账户默认值。旧场景未指定引擎时继续继承 Bot 的引擎及模型配置。切换场景引擎不会修改 Bot 或其他场景，新消息绑定到对应引擎的 Thread，原历史记录保留。
 
+平台管理员可在“平台设置 → 代理路由”中按目标域名配置 HTTP 或 SOCKS5 上游代理。密码使用平台主密钥加密保存，读取接口和 Agent 上下文不会返回密码。启用后，新任务会获知匹配域名和本机入口环境变量 `CODY_BOT_HUB_PROXY_URL`；可对需要代理的命令使用 `curl --proxy "$CODY_BOT_HUB_PROXY_URL"`、`bytedcli --socks5-proxy "$CODY_BOT_HUB_PROXY_URL"` 等参数。入口只接受已配置域名的 HTTPS 443 请求，并要求每次服务启动生成的本机凭据；配置变更无需重启。它不会透明改写所有工具的网络连接；工具仍需使用支持代理的调用方式。
+
 ## Core 依赖
 
 `@codycodeagent/cody-web-core` 固定到经过验证的 Git Tag，确保不同机器安装到相同的 Feishu 与 Agent 会话底座。Core 提供 Codex/TraeX Runtime Profile、App Server 生命周期、协议归一化、Session Manager 与通用 Task 状态机；Hub 负责 Task 持久化、Bot 选择、路由、队列、权限和管理界面。
