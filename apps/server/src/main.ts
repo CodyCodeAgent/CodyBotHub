@@ -12,6 +12,7 @@ import { CopilotService } from './copilot.js'
 import { HubTaskService } from './tasks.js'
 import { ScheduledTaskService } from './scheduled.js'
 import { readRuntimeConfig } from './runtime-config.js'
+import { ProxyGateway } from './proxy-gateway.js'
 
 const here = path.dirname(fileURLToPath(import.meta.url))
 const repositoryRoot = path.resolve(here, '../../..')
@@ -31,9 +32,12 @@ if (interrupted.jobs || interrupted.messages || interrupted.tasks) console.warn(
 const interruptedTools = store.recoverInterruptedToolExecutions()
 if (interruptedTools) console.warn(`[startup] marked ${interruptedTools} interrupted tool executions as failed; external state requires manual review`)
 const vault = await SecretVault.open(dataDir)
+const proxyGateway = new ProxyGateway(store, vault)
+const proxyGatewayUrl = await proxyGateway.start()
+process.env.CODY_BOT_HUB_PROXY_URL = proxyGatewayUrl
 const runtimeDirectory = path.join(dataDir, 'runtime')
 mkdirSync(runtimeDirectory, { recursive: true })
-const runtime = new CodyBotRuntime(store, runtimeDirectory, runtimeConfig.commands, Number(process.env.CODY_BOT_HUB_TURN_TIMEOUT_MS ?? 15 * 60 * 1000))
+const runtime = new CodyBotRuntime(store, runtimeDirectory, runtimeConfig.commands, Number(process.env.CODY_BOT_HUB_TURN_TIMEOUT_MS ?? 15 * 60 * 1000), proxyGatewayUrl)
 console.info(`[startup] default AI engine: ${store.getPlatformSettings().defaultRuntimeKind ?? 'codex'}; engines initialize on demand`)
 const feishu = new FeishuBotManager(store, vault, runtime, path.join(dataDir, 'attachments'))
 runtime.setToolPackageInvoker((call, binding) => feishu.invokeToolPackage(call, binding))
@@ -106,6 +110,7 @@ const shutdown = async (signal: string) => {
   feishu.stop()
   await new Promise<void>((resolve, reject) => server.close(error => error ? reject(error) : resolve()))
   await runtime.dispose()
+  await proxyGateway.close()
   store.close()
   process.exit(0)
 }

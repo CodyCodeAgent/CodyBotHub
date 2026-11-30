@@ -103,6 +103,7 @@ export class CodyBotRuntime {
       const requested = packages.flatMap(p => p.skills)
       const selected = rankSkillCandidates(skills.filter(s => s.enabled), requested.join(' ')).filter(s => requested.some(name => name === s.name || name === s.path))
       const instructions = [settings.basePrompt, input.workspacePrompt,
+        this.proxyInstructions(),
         '你正在执行 CodyBotHub 的 AI 定时任务。按任务要求自主使用已授权技能与查询能力。以真实工具结果为依据，报告结论、证据和未完成项，不展示推理摘要。',
         yolo
           ? '当前为 YOLO 模式，原生沙箱允许使用服务账号权限执行命令和访问网络，无逐次人工审批。工作区资源同步可调用 codybothub_tasks.sync_workspace；业务操作可直接使用原生工具，不依赖工具包。'
@@ -172,6 +173,7 @@ export class CodyBotRuntime {
     private readonly runtimeDirectory: string,
     private readonly commands: Partial<Record<AgentRuntimeKind, string>> = { codex: 'codex', traex: 'traex' },
     private readonly turnTimeoutMs = 15 * 60 * 1000,
+    private readonly proxyGatewayUrl = '',
   ) { this.workspaceAccess = new WorkspaceAccess(path.join(runtimeDirectory,'workspace-pauses.json')) }
 
   setToolPackageInvoker(invoker: (call: { callId: string; packageId: string; arguments: Record<string, unknown>; reason: string; sourceLogId: string }, binding: ThreadBinding) => Promise<Record<string, unknown>>): void {
@@ -505,7 +507,20 @@ export class CodyBotRuntime {
   private context(route: ResolvedRoute, resourceInstructions = '', senderIdentity?: SenderIdentity): ExecutionContext {
     const toolContract = this.toolPackageContract(route)
     const authorizedNames = this.authorizedToolPackages(route).map(item => `${item.name}=${item.id}`).join('；')
-    return buildRouteContext(route, resourceInstructions, toolContract, authorizedNames, senderIdentity)
+    return buildRouteContext(route, resourceInstructions, toolContract, authorizedNames, senderIdentity, this.proxyInstructions())
+  }
+
+  private proxyInstructions(): string {
+    if (!this.proxyGatewayUrl) return ''
+    const domains = this.store.listProxyRoutes().filter(route => route.enabled).map(route => route.domainPattern)
+    if (!domains.length) return ''
+    return [
+      '## 平台代理路由',
+      '访问以下域名的 HTTPS 服务时，使用环境变量 CODY_BOT_HUB_PROXY_URL 指向的平台本机 SOCKS5 入口；未列出的域名照常直连。',
+      `路由域名：${domains.join('、')}。`,
+      '命令示例：curl --proxy "$CODY_BOT_HUB_PROXY_URL" https://目标域名/；bytedcli --socks5-proxy "$CODY_BOT_HUB_PROXY_URL" ...。不要输出环境变量的值。使用 socks5h 保留目标域名，由上游解析并完成 TLS 域名校验。代理入口只接收已配置域名的 443 端口，其他请求会被拒绝。',
+      '不要查询、输出或复制上游代理凭据；平台在执行层管理它们。',
+    ].join('\n')
   }
 
 

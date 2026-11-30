@@ -20,6 +20,7 @@ import { handleAdminRoute } from './http/admin-router.js'
 import { handleSkillRoute } from './http/skill-router.js'
 import { handleInsightsRoute } from './http/insights-router.js'
 import { handleConfigurationRoute } from './http/configuration-router.js'
+import { handleProxyRoute } from './http/proxy-router.js'
 
 export interface HubServerOptions {
   store: HubStore
@@ -86,6 +87,7 @@ export const createHubServer = ({ store, vault, runtime, webDist, onConfiguratio
         if (await handleSkillRoute({ request, response, url, method, actor, store, audit, runtime, skills })) return
 
         if (await handleInsightsRoute({ request, response, url, method, actor, store, audit, onMessageRetry })) return
+        if (await handleProxyRoute({ request, response, url, method, actor, store, vault, audit })) return
         if (await handleConfigurationRoute({ request, response, url, method, actor, store, audit, vault, runtime, provisioning, onConfigurationChanged })) return
         throw new HttpError(404, 'Route not found')
       }
