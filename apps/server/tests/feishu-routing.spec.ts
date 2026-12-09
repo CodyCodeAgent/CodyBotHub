@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import type { ChannelInboundMessage } from '@codycodeagent/cody-web-core/channel'
+import { normalizeFeishuMessage } from '@codycodeagent/cody-web-core/feishu'
 import { selectReplyMentions, shouldAcceptRoutedMessage } from '../src/feishu.js'
+import { sceneMatches } from '../src/scene-matching.js'
 
 const message = (input: Partial<ChannelInboundMessage> = {}): ChannelInboundMessage => ({
   provider: 'feishu', accountId: 'bot-1', eventId: 'event-1', messageId: 'message-1',
@@ -58,6 +60,25 @@ describe('Feishu group message trigger policy', () => {
     expect(shouldAcceptRoutedMessage(fromBot, {
       hasScene: true, independentlyMatches: true, ownSender: false, botMessagePolicy: 'mentioned_or_scene', botReplyDepth: 1, maxBotReplyDepth: 1,
     })).toBe(true)
+  })
+
+  it('routes a bot-authored v2 alert whose heading moved into a nested column', () => {
+    const inbound = normalizeFeishuMessage({ accountId: 'bot-1', appId: 'cli_self', appSecret: 'unused' }, { event: {
+      sender: { sender_type: 'app', sender_id: { app_id: 'cli_alert' } },
+      message: { message_id: 'om_alert', chat_id: 'oc_alarm', chat_type: 'group', message_type: 'interactive',
+        content: JSON.stringify({ schema: '2.0', header: {}, body: { elements: [
+          { tag: 'column_set', columns: [{ tag: 'column', elements: [
+            { tag: 'markdown', content: "<font color='green'>**【已恢复】【Argos-CRITICAL】服务异常**</font>" },
+          ] }] },
+          { tag: 'markdown', content: '**服务:** example.service' },
+        ] } }),
+      },
+    } })
+    expect(inbound).not.toBeNull()
+    const matches = sceneMatches({ chatIds: ['oc_alarm'], messageTypes: ['interactive'], textIncludes: [], cardTitleIncludes: ['CRITICAL'] }, inbound!)
+    expect(matches).toBe(true)
+    expect(shouldAcceptRoutedMessage(inbound!, { hasScene: true, independentlyMatches: matches, ownSender: false,
+      requireMention: false, botMessagePolicy: 'mentioned_or_scene', botReplyDepth: 1, maxBotReplyDepth: 1 })).toBe(true)
   })
 
   it('enforces source allowlists, loop depth, and own-sender rejection', () => {
